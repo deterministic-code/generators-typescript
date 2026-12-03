@@ -37,11 +37,26 @@ types:
             is_unique: true
 `;
 
-const SERVICES_YAML = `includes:
-  - types:
-      filter: 'tag == "view_type"'
-services:
-  - name: ReportService
+const SERVICES_YAML = `services:
+  - user:
+      tags: [crud_service]
+      types: [user]
+      methods:
+        - get_by_email:
+            input: string
+            output: user[]
+  - role:
+      tags: [crud_service]
+      types: [role]
+      methods:
+        - get_by_name:
+            input: string
+            output: role[]
+  - report:
+      tags: [custom_service]
+      class: ReportService
+      module: ./services/custom/report
+      description: Report
 `;
 
 const ROUTES_YAML = `routes:
@@ -154,11 +169,8 @@ describe("generate-services", () => {
       reader: fixtureReader({
         "types.yaml": TYPES,
         "datasource.yaml": DATASOURCE,
-        "services.yaml": `includes:
-  - types:
-      filter: 'type == "user"'
-services: []
-`,
+        "services.yaml": SERVICES_YAML,
+
       }),
       settings: { comments: "description" },
     });
@@ -173,11 +185,8 @@ services: []
       reader: fixtureReader({
         "types.yaml": TYPES,
         "datasource.yaml": DATASOURCE,
-        "services.yaml": `includes:
-  - types:
-      filter: 'type == "user"'
-services: []
-`,
+        "services.yaml": SERVICES_YAML,
+
       }),
       settings: { comments: "none" },
     });
@@ -190,12 +199,12 @@ services: []
       reader: fixtureReader({
         "types.yaml": TYPES,
         "datasource.yaml": DATASOURCE,
-        "services.yaml": `includes:
-  - types:
-      filter: 'tag == "view_type"'
-services:
-  - name: ContactImportService
-    module: ./services/contact-import-service
+        "services.yaml": `services:
+  - contact_import:
+      tags: [custom_service]
+      class: ContactImportService
+      module: ./services/contact-import-service
+      description: Import
 `,
         "routes.yaml": ROUTES_YAML,
       }),
@@ -227,10 +236,14 @@ services:
   - types:
       filter: tag == "datasource_type"
 `,
-        "services.yaml": `includes:
-  - types:
-      filter: 'type == "link"'
-services: []
+        "services.yaml": `services:
+  - link:
+      tags: [crud_service]
+      types: [link]
+      methods:
+        - update_by:
+            input: link
+            output: link
 `,
       }),
       settings: {},

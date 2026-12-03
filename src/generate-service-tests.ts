@@ -91,7 +91,6 @@ export const generate = async (
   const casing = createCasing(ctx.settings);
   const deterministic = await DeterministicParser(ctx.reader).parse(
     ctx.settings,
-    { serviceClassName: (entity) => casing.serviceClassName(entity) },
   );
   return withFakerPackagePatch(
     new Generator(

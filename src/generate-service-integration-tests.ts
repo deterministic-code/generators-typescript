@@ -344,8 +344,6 @@ export const generate = async (
 ): Promise<GenerateEntry[]> => {
   await ctx.reader.read(SERVICES_YAML);
   const casing = createCasing(ctx.settings);
-  const spec = await DeterministicParser(ctx.reader).parse(ctx.settings, {
-    serviceClassName: (entity) => casing.serviceClassName(entity),
-  });
+  const spec = await DeterministicParser(ctx.reader).parse(ctx.settings);
   return new Generator(ctx.settings, spec).from();
 };
