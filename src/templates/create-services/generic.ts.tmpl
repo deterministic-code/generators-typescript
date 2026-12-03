@@ -1,114 +1,37 @@
 {{#typeImport}}import { {{typeName}} } from "{{typeImportPath}}";
-{{/typeImport}}{{#mutateImport}}import { {{mutateTypeName}} } from "{{mutateImportPath}}";
-{{/mutateImport}}import type { ICrudRepository } from "@datasources/core";
-
-type NameValue = { name: string; value: unknown };
-type Mutate = {{#mutateTypeName}}{{mutateTypeName}}{{/mutateTypeName}}{{^mutateTypeName}}Omit<{{typeName}}, {{pkOmit}}>{{/mutateTypeName}};
+{{/typeImport}}import { eq, Where, type ICRUDRepository } from "@deterministic-code/datasources";
 
 {{#simpleDoc}}/** Service {{interfaceName}}. */
 {{/simpleDoc}}{{#descriptionDoc}}/**
  * Service {{interfaceName}}.
- * Datasource type: {{datasourceType}}.
- * Fields: 0.
  */
 {{/descriptionDoc}}export type {{interfaceName}} = {{className}};
 
 {{#simpleDoc}}/** Service {{className}}. */
 {{/simpleDoc}}{{#descriptionDoc}}/**
  * Service {{className}}.
- * Datasource type: {{datasourceType}}.
- * Fields: 0.
  */
 {{/descriptionDoc}}export class {{className}} {
-  readonly primaryKey;
-
-  constructor(
-    private readonly repository: ICrudRepository<{{typeName}}, {{idTsType}}>,
-  ) {
-    this.primaryKey = repository.primaryKey;
-  }
-
-  query(command: string, args: NameValue[]): Promise<{{typeName}}[]> {
-    return this.repository.query(command, args.map((a) => a.value));
-  }
-
-  findAll(): Promise<{{typeName}}[]> {
-    return this.repository.findAll();
-  }
-
-  create(data: Mutate): Promise<{{typeName}}> {
-    return this.repository.add(data);
-  }
-
-  find(query: string, args: NameValue[]): Promise<{{typeName}}[]> {
-    return this.repository.query(query, args.map((a) => a.value));
-  }
-
-  findById(id: {{idTsType}}): Promise<{{typeName}} | null> {
-    return this.repository.find(id);
-  }
-
-  findBy(whereArgs: NameValue[]): Promise<{{typeName}}[]> {
-    if (whereArgs.length === 0) return this.repository.findAll();
-    if (whereArgs.length === 1) {
-      return this.repository.findBy(whereArgs[0].name, whereArgs[0].value);
+  constructor(private readonly repository: ICRUDRepository<{{typeName}}>) {}
+{{#getBy}}
+  async {{method}}({{param}}: {{paramType}}): Promise<{{typeName}}[]> {
+    const rows: {{typeName}}[] = [];
+    for await (const row of this.repository.read(new Where("{{field}}", eq, {{param}}))) {
+      rows.push(row);
     }
-    return this.repository.query(
-      whereArgs.map((a) => a.name).join(" AND "),
-      whereArgs.map((a) => a.value),
-    );
+    return rows;
   }
-
-  update(
-    id: {{idTsType}},
-    data: Partial<Mutate>,
-    opts?: { expectedUpdated?: string },
-  ): Promise<{{typeName}} | null> {
-    return opts === undefined
-      ? this.repository.update(id, data)
-      : this.repository.update(id, data, opts);
+{{/getBy}}
+{{#updateBy}}
+  async {{method}}(item: {{typeName}}): Promise<{{typeName}}> {
+    await this.repository.update(item);
+    return item;
   }
-
-  patch(
-    id: {{idTsType}},
-    data: Partial<Mutate>,
-    opts?: { expectedUpdated?: string },
-  ): Promise<{{typeName}} | null> {
-    return this.update(id, data, opts);
+{{/updateBy}}
+{{#deleteBy}}
+  async {{method}}(item: {{typeName}}): Promise<{{typeName}}> {
+    await this.repository.delete(item);
+    return item;
   }
-
-  delete(id: {{idTsType}}, opts?: { expectedUpdated?: string }): Promise<boolean> {
-    return opts === undefined
-      ? this.repository.delete(id)
-      : this.repository.delete(id, opts);
-  }
-
-  async updateBy(
-    whereArgs: NameValue[],
-    data: Partial<Mutate>,
-  ): Promise<number> {
-    const rows = await this.findBy(whereArgs);
-    let count = 0;
-    for (const row of rows) {
-      const id = this.primaryKey.fromRow(row as Record<string, unknown>) as {{idTsType}};
-      if ((await this.repository.update(id, data)) !== null) count++;
-    }
-    return count;
-  }
-
-  async deleteBy(whereArgs: NameValue[]): Promise<number> {
-    const rows = await this.findBy(whereArgs);
-    let count = 0;
-    for (const row of rows) {
-      const id = this.primaryKey.fromRow(row as Record<string, unknown>) as {{idTsType}};
-      if (await this.repository.delete(id)) count++;
-    }
-    return count;
-  }
-{{#finders}}
-  async {{method}}({{param}}: {{paramType}}): Promise<{{typeName}} | null> {
-    const rows = await this.findBy([{ name: "{{field}}", value: {{param}} }]);
-    return rows[0] ?? null;
-  }
-{{/finders}}
+{{/deleteBy}}
 }

@@ -38,13 +38,31 @@ const DS_YAML = `types:
             type: string
 `;
 
-const SERVICES_YAML = `includes:
-  - types:
-      filter: 'tag == "view_type"'
-services:
-  - name: ReportService
-  - name: ContactImportService
-    module: ./services/contact-import-service
+const SERVICES_YAML = `services:
+  - user:
+      tags: [crud_service]
+      types: [user]
+      methods:
+        - get_by_email:
+            input: string
+            output: user[]
+  - role:
+      tags: [crud_service]
+      types: [role]
+      methods:
+        - get_by_name:
+            input: string
+            output: role[]
+  - report:
+      tags: [custom_service]
+      class: ReportService
+      module: ./services/custom/report
+      description: Report
+  - contact_import:
+      tags: [custom_service]
+      class: ContactImportService
+      module: ./services/contact-import-service
+      description: Import
 `;
 
 const ROUTES_YAML = `includes:

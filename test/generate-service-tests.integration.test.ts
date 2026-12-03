@@ -43,15 +43,41 @@ types:
             is_fixed_id: true
 `;
 
-const SERVICES_YAML = `includes:
-  - types:
-      filter: 'tag == "view_type"'
-services:
-  - name: ReportService
+const SERVICES_YAML = `services:
+  - user:
+      tags: [crud_service]
+      types: [user]
+      methods:
+        - get_by_email:
+            input: string
+            output: user[]
+  - role:
+      tags: [crud_service]
+      types: [role]
+      methods:
+        - get_by_name:
+            input: string
+            output: role[]
+  - sku:
+      tags: [crud_service]
+      types: [sku]
+      methods:
+        - get_by_code:
+            input: string
+            output: sku[]
+  - report:
+      tags: [custom_service]
+      class: ReportService
+      module: ./services/report
+      description: Report
 `;
 
-const NO_INCLUDES = `services:
-  - name: ReportService
+const CUSTOM_ONLY = `services:
+  - report:
+      tags: [custom_service]
+      class: ReportService
+      module: ./services/report
+      description: Report
 `;
 
 const fixtureReader = (files: Record<string, string>) => memoryReader(files);
@@ -119,11 +145,11 @@ describe("generate-service-tests", () => {
     assert.equal(userBag.attributes?.uses, "UserService");
   });
 
-  it("emits nothing without view_type_services", async () => {
+  it("emits nothing for custom_service only", async () => {
     const entries = await generate({
       reader: fixtureReader({
         ...yaml,
-        "services.yaml": NO_INCLUDES,
+        "services.yaml": CUSTOM_ONLY,
       }),
       settings: {},
     });
