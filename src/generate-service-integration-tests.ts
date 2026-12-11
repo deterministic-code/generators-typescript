@@ -86,7 +86,7 @@ class Generator extends Emit {
 
   from(): GenerateEntry[] {
     return withFakerPackagePatch(
-      this.spec.services.generics
+      this.spec.services.services
         .filter((c) => !isDictionaryCandidate(c))
         .flatMap((c) => {
           const table = this.byName.get(c.name);

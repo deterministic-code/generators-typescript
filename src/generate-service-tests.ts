@@ -11,7 +11,7 @@ import {
   DeterministicParser,
   type DatasourceTable,
   type IDeterministic,
-  type ServiceCandidate,
+  type ParsedService,
   type Type,
 } from "@deterministic-code/deterministic-generators-common/parser";
 import {
@@ -40,12 +40,12 @@ class Generator extends Emit {
   }
 
   from(deterministic: IDeterministic): GenerateEntry[] {
-    return deterministic.services.generics
+    return deterministic.services.services
       .filter((c) => !isDictionaryCandidate(c))
       .map((c) => this.test(c));
   }
 
-  private test(candidate: ServiceCandidate): GenerateEntry {
+  private test(candidate: ParsedService): GenerateEntry {
     const table = this.types.find((d) => d.name === candidate.name);
     const overlay = this.tables.get(candidate.name);
     const columns =
